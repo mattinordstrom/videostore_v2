@@ -32,7 +32,7 @@ func main() {
 	seed(tapes)
 
 	http.HandleFunc("GET /api/tapes", func(w http.ResponseWriter, r *http.Request) {
-		cur, err := tapes.Find(r.Context(), bson.M{"available": true})
+		cur, err := tapes.Find(r.Context(), bson.M{})
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -44,6 +44,26 @@ func main() {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)
+	})
+
+	http.HandleFunc("POST /api/tapes/{id}/rent", func(w http.ResponseWriter, r *http.Request) {
+		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		res, err := tapes.UpdateOne(r.Context(),
+			bson.M{"_id": id, "available": true},
+			bson.M{"$set": bson.M{"available": false}})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if res.MatchedCount == 0 {
+			http.Error(w, "tape not available", http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 
 	log.Println("listening on :8080")
