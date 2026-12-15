@@ -24,6 +24,8 @@ func TestCreateMovie(t *testing.T) {
 		{"blank title", map[string]any{"title": "   ", "copies": 1}, 400},
 		{"zero copies", map[string]any{"title": "Predator", "copies": 0}, 400},
 		{"negative copies", map[string]any{"title": "Predator", "copies": -2}, 400},
+		{"too many copies", map[string]any{"title": "Predator", "copies": maxCopies + 1}, 400},
+		{"huge copies", map[string]any{"title": "Predator", "copies": 1e10}, 400},
 		{"malformed json", "{", 400},
 		{"wrong type", map[string]any{"title": 5, "copies": 1}, 400},
 	}
@@ -204,6 +206,8 @@ func TestInvalidMovieRequests(t *testing.T) {
 		{"PUT", "/api/movies/" + unknown + "/copies", map[string]any{"count": 2}, 404},
 		{"PUT", "/api/movies/" + m.ID.Hex() + "/copies", map[string]any{"count": "2"}, 400},
 		{"PUT", "/api/movies/" + m.ID.Hex() + "/copies", "", 400},
+		{"PUT", "/api/movies/" + m.ID.Hex() + "/copies", map[string]any{"count": maxCopies + 1}, 400},
+		{"PUT", "/api/movies/" + m.ID.Hex() + "/copies", map[string]any{"count": 1e10}, 400},
 	}
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {

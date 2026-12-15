@@ -112,19 +112,7 @@ func registerCustomerRoutes(mux *http.ServeMux, customers, movies, rentals *mong
 		if !ok {
 			return
 		}
-		// Rentals keep a copy of the name, so keep it in step with the customer.
-		_, err := movies.UpdateMany(r.Context(),
-			bson.M{"copies.rental.customerId": id},
-			bson.M{"$set": bson.M{"copies.$[c].rental.customerName": customer.Name}},
-			options.UpdateMany().SetArrayFilters([]any{bson.M{"c.rental.customerId": id}}))
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		_, err = rentals.UpdateMany(r.Context(),
-			bson.M{"customerId": id},
-			bson.M{"$set": bson.M{"customerName": customer.Name}})
-		if err != nil {
+		if err := syncCustomerName(r.Context(), customers, movies, rentals, id); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -136,19 +124,27 @@ func registerCustomerRoutes(mux *http.ServeMux, customers, movies, rentals *mong
 		if !ok {
 			return
 		}
+		// Deactivate first and check for tapes after; rent checks the customer after its write, so one of them sees the other.
+		customer, ok := updateCustomer(w, r, customers, id,
+			bson.M{"$set": bson.M{"deactivatedAt": time.Now().UTC()}})
+		if !ok {
+			return
+		}
 		out, err := movies.CountDocuments(r.Context(), bson.M{"copies.rental.customerId": id})
+		if err == nil && out == 0 {
+			writeJSON(w, customer)
+			return
+		}
+		if _, undoErr := customers.UpdateOne(r.Context(),
+			bson.M{"_id": id, "deactivatedAt": *customer.DeactivatedAt},
+			bson.M{"$unset": bson.M{"deactivatedAt": ""}}); undoErr != nil && err == nil {
+			err = undoErr
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		if out > 0 {
-			http.Error(w, "customer still has tapes out", http.StatusConflict)
-			return
-		}
-		if customer, ok := updateCustomer(w, r, customers, id,
-			bson.M{"$set": bson.M{"deactivatedAt": time.Now().UTC()}}); ok {
-			writeJSON(w, customer)
-		}
+		http.Error(w, "customer still has tapes out", http.StatusConflict)
 	})
 
 	mux.HandleFunc("POST /api/customers/{id}/reactivate", func(w http.ResponseWriter, r *http.Request) {
@@ -203,4 +199,35 @@ func nextMemberNumber(ctx context.Context, customers *mongo.Collection) (int, er
 	err = counters.FindOneAndUpdate(ctx, filter, bson.M{"$inc": bson.M{"seq": 1}},
 		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&counter)
 	return counter.Seq, err
+}
+
+// Rentals and history keep a copy of the name; repeat until no rename ran in between.
+func syncCustomerName(ctx context.Context, customers, movies, rentals *mongo.Collection, id bson.ObjectID) error {
+	for range 5 {
+		var before Customer
+		if err := customers.FindOne(ctx, bson.M{"_id": id}).Decode(&before); err != nil {
+			return err
+		}
+		_, err := movies.UpdateMany(ctx,
+			bson.M{"copies": bson.M{"$elemMatch": bson.M{"rental.customerId": id, "rental.customerName": bson.M{"$ne": before.Name}}}},
+			bson.M{"$set": bson.M{"copies.$[c].rental.customerName": before.Name}},
+			options.UpdateMany().SetArrayFilters([]any{bson.M{"c.rental.customerId": id}}))
+		if err != nil {
+			return err
+		}
+		_, err = rentals.UpdateMany(ctx,
+			bson.M{"customerId": id, "customerName": bson.M{"$ne": before.Name}},
+			bson.M{"$set": bson.M{"customerName": before.Name}})
+		if err != nil {
+			return err
+		}
+		var after Customer
+		if err := customers.FindOne(ctx, bson.M{"_id": id}).Decode(&after); err != nil {
+			return err
+		}
+		if after.Name == before.Name {
+			return nil
+		}
+	}
+	return errors.New("customer was renamed too often at once, try again")
 }

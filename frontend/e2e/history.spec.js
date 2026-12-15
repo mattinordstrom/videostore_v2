@@ -53,3 +53,14 @@ test('movie modal shows who rented the movie before', async ({ page }) => {
   await expect(history).toHaveCount(8)
   await expect(history.first()).not.toContainText('Late')
 })
+
+test('Show all collapses again for the next customer', async ({ page }) => {
+  await page.getByLabel('Customer').selectOption({ label: 'Ellen Ripley (#1002)' })
+  await page.getByRole('button', { name: 'Show all 6' }).click()
+  await expect(past(page)).toHaveCount(6)
+
+  await page.getByLabel('Customer').selectOption({ label: 'Marty McFly (#1001)' })
+  await expect(past(page)).toHaveCount(2)
+  await page.getByLabel('Customer').selectOption({ label: 'Ellen Ripley (#1002)' })
+  await expect(past(page)).toHaveCount(5)
+})

@@ -110,8 +110,14 @@ export default function App() {
             }
             onUpdate={(id, customer) =>
               run(async () => {
-                replaceCustomer(await api.updateCustomer(id, customer))
-                setMovies(await api.getMovies())
+                try {
+                  replaceCustomer(await api.updateCustomer(id, customer))
+                } catch (e) {
+                  // A failed edit may have saved part of the change, so show what the server has.
+                  api.getCustomers().then(setCustomers, () => {})
+                  throw e
+                }
+                api.getMovies().then(setMovies, (e) => setError(e.message))
               })
             }
             onDeactivate={(id) =>
@@ -120,7 +126,12 @@ export default function App() {
                 if (customerId === id) setCustomerId(customers.find((c) => c.id !== id && isActive(c))?.id ?? '')
               })
             }
-            onReactivate={(id) => run(async () => replaceCustomer(await api.reactivateCustomer(id)))}
+            onReactivate={(id) =>
+              run(async () => {
+                replaceCustomer(await api.reactivateCustomer(id))
+                if (!customerId) setCustomerId(id)
+              })
+            }
             onRentFor={(id) => {
               setCustomerId(id)
               location.hash = '#rent'

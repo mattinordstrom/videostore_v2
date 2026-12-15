@@ -94,7 +94,7 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
         )}
       </section>
 
-      <PastRentals customerId={customerId} refreshKey={movies} />
+      <PastRentals key={customerId} customerId={customerId} refreshKey={movies} />
 
       {movies.length === 0 ? (
         <p className="empty">

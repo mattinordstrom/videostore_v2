@@ -69,16 +69,47 @@ func recordRental(ctx context.Context, rentals *mongo.Collection, movie Movie, r
 				RentedAt:     rental.RentedAt,
 				DueAt:        rental.DueAt,
 			})
+			// A quick return may already have written the record.
+			if mongo.IsDuplicateKeyError(err) {
+				return nil
+			}
 			return err
 		}
 	}
 	return nil
 }
 
-// Matched on the copy rather than the rental id, so rentals made before history existed can still be returned.
-func recordReturn(ctx context.Context, rentals *mongo.Collection, copyID bson.ObjectID) error {
+func undoRental(ctx context.Context, movies, rentals *mongo.Collection, movieID, rentalID bson.ObjectID) error {
+	res, err := movies.UpdateOne(ctx,
+		bson.M{"_id": movieID, "copies.rental._id": rentalID},
+		bson.M{"$set": bson.M{"copies.$.rental": nil}})
+	if err != nil || res.ModifiedCount == 0 {
+		return err
+	}
+	_, err = rentals.DeleteOne(ctx, bson.M{"_id": rentalID})
+	return err
+}
+
+func recordReturn(ctx context.Context, rentals *mongo.Collection, movie Movie, copyID bson.ObjectID, rental *Rental) error {
+	// Rentals made before history existed have no id and no record.
+	if rental == nil || rental.ID.IsZero() {
+		return nil
+	}
+	// Upsert so a rental whose record was never written still ends up in the history.
 	_, err := rentals.UpdateOne(ctx,
-		bson.M{"copyId": copyID, "returnedAt": nil},
-		bson.M{"$set": bson.M{"returnedAt": time.Now().UTC()}})
+		bson.M{"_id": rental.ID},
+		bson.M{
+			"$set": bson.M{"returnedAt": time.Now().UTC()},
+			"$setOnInsert": bson.M{
+				"movieId":      movie.ID,
+				"copyId":       copyID,
+				"customerId":   rental.CustomerID,
+				"customerName": rental.CustomerName,
+				"movieTitle":   movie.Title,
+				"rentedAt":     rental.RentedAt,
+				"dueAt":        rental.DueAt,
+			},
+		},
+		options.UpdateOne().SetUpsert(true))
 	return err
 }

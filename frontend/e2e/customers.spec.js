@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { ObjectId } from 'mongodb'
 import { ids, resetDb } from './db.js'
 
 const rows = (page) => page.locator('table.catalogue tbody tr')
@@ -90,4 +91,32 @@ test('Rent button switches to the Rent tab with the customer selected', async ({
   await expect(page).toHaveURL(/#rent$/)
   await expect(page.getByLabel('Customer')).toHaveValue(ids.ripley.toString())
   await expect(page.locator('section.counter:not(.history) .customer-rentals li')).toHaveCount(2)
+})
+
+test('reactivating when nobody was active selects that customer for renting', async ({ page }) => {
+  await resetDb({
+    customers: [{ _id: ids.sarah, memberNumber: 1004, name: 'Sarah Connor', email: '', phone: '', deactivatedAt: new Date() }],
+    movies: [{ _id: new ObjectId(), title: 'The Terminator', year: 1984, category: 'Sci-Fi', copies: [{ _id: new ObjectId(), rental: null }] }],
+  })
+  await page.reload()
+  await page.getByLabel('Show deactivated').check()
+  await row(page, 'Sarah Connor').getByRole('button', { name: 'Reactivate' }).click()
+  await expect(row(page, 'Sarah Connor')).not.toContainText('Deactivated')
+
+  await openRent(page)
+  await expect(page.getByLabel('Customer')).toHaveValue(ids.sarah.toString())
+  await page.locator('li.movie', { hasText: 'The Terminator' }).getByRole('button', { name: 'Rent' }).click()
+  await expect(page.locator('li.movie .stock')).toHaveText('0/1')
+})
+
+test('a saved edit closes even if reloading the movies fails', async ({ page }) => {
+  await expect(rows(page)).toHaveCount(3)
+  await page.route('**/api/movies', (route) => route.abort())
+
+  await row(page, 'Ferris Bueller').getByRole('button', { name: 'Edit' }).click()
+  await page.locator('tr.editing').getByRole('textbox').first().fill('Ferris B.')
+  await page.locator('tr.editing').getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.locator('tr.editing')).toHaveCount(0)
+  await expect(row(page, 'Ferris B.')).toHaveCount(1)
 })

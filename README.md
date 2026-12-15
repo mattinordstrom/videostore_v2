@@ -52,9 +52,9 @@ Playwright starts its own backend on :18081 with the `videostore_test` database 
 | Method | Path | |
 |---|---|---|
 | GET | `/api/movies` | All movies with their copies |
-| POST | `/api/movies` | Add a movie: `{title, year, category, copies}` |
+| POST | `/api/movies` | Add a movie: `{title, year, category, copies}` (1–1000 copies) |
 | DELETE | `/api/movies/{id}` | Delete a movie (409 while copies are rented) |
-| PUT | `/api/movies/{id}/copies` | Set number of copies: `{count}` (only free copies are removed) |
+| PUT | `/api/movies/{id}/copies` | Set number of copies: `{count}`, 1–1000 (only free copies are removed; 409 if the copies changed meanwhile) |
 | POST | `/api/movies/{id}/rent` | Rent any free copy: `{customerId}` |
 | POST | `/api/movies/{id}/copies/{copyId}/return` | Return a copy |
 | GET | `/api/customers` | All customers, including deactivated |
