@@ -632,3 +632,61 @@ li.sold-out .stock {
   width: 100%;
   box-sizing: border-box;
 }
+
+.counter.history {
+  --accent: var(--purple);
+}
+
+.history .customer-rentals li {
+  grid-template-columns: minmax(0, 1fr) auto 5em;
+}
+
+.history .customer-rentals li.late {
+  background: linear-gradient(90deg, var(--orange) 0 8px, var(--panel) 8px);
+}
+
+.late-tag {
+  color: var(--orange);
+  white-space: nowrap;
+}
+
+button.link {
+  border: 0;
+  padding: 4px 0;
+}
+
+button.link:hover {
+  background: none;
+  color: var(--text);
+}
+
+.modal .history {
+  padding: 0 20px 12px;
+}
+
+.modal .history h4 {
+  margin: 12px 0 6px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.modal .history ul {
+  max-height: 10rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modal .history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4em;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid #332a55;
+}
+
+.modal .history .dates {
+  color: var(--muted);
+}

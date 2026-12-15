@@ -29,15 +29,20 @@ func main() {
 func newServer(ctx context.Context, db *mongo.Database) (http.Handler, error) {
 	movies := db.Collection("movies")
 	customers := db.Collection("customers")
+	rentals := db.Collection("rentals")
 	if err := createMovieIndexes(ctx, movies); err != nil {
 		return nil, err
 	}
 	if err := createCustomerIndexes(ctx, customers); err != nil {
 		return nil, err
 	}
+	if err := createRentalIndexes(ctx, rentals); err != nil {
+		return nil, err
+	}
 	mux := http.NewServeMux()
-	registerMovieRoutes(mux, movies, customers)
-	registerCustomerRoutes(mux, customers, movies)
+	registerMovieRoutes(mux, movies, customers, rentals)
+	registerCustomerRoutes(mux, customers, movies, rentals)
+	registerRentalRoutes(mux, rentals)
 	return mux, nil
 }
 

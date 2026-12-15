@@ -168,6 +168,14 @@ func TestParallelRent(t *testing.T) {
 	if n := rentedCount(a.movies()[0]); n != copies {
 		t.Fatalf("%d copies rented, want %d", n, copies)
 	}
+	h := a.history("movies", m.ID)
+	seen := map[bson.ObjectID]bool{}
+	for _, rec := range h {
+		seen[rec.CopyID] = true
+	}
+	if len(h) != copies || len(seen) != copies {
+		t.Fatalf("got %d history records for %d copies, want %d each", len(h), len(seen), copies)
+	}
 }
 
 func TestInvalidMovieRequests(t *testing.T) {

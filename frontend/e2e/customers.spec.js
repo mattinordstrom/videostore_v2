@@ -89,5 +89,5 @@ test('Rent button switches to the Rent tab with the customer selected', async ({
 
   await expect(page).toHaveURL(/#rent$/)
   await expect(page.getByLabel('Customer')).toHaveValue(ids.ripley.toString())
-  await expect(page.locator('.customer-rentals li')).toHaveCount(2)
+  await expect(page.locator('section.counter:not(.history) .customer-rentals li')).toHaveCount(2)
 })

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { RentButton, categoryColor, formatDate, freeCopies, isOverdue } from './shared.jsx'
+import * as api from './api.js'
+import { LateTag, RentButton, categoryColor, formatDate, freeCopies, isLate, isOverdue, usePastRentals } from './shared.jsx'
 
 export default function MovieModal({ movie, canRent, onRent, onReturn, onClose }) {
   const dialog = useRef(null)
   useEffect(() => dialog.current.showModal(), [])
   const free = freeCopies(movie)
+  const history = usePastRentals(api.getMovieRentals, movie.id, movie)
   const color = categoryColor(movie.category)
 
   return (
@@ -57,6 +59,27 @@ export default function MovieModal({ movie, canRent, onRent, onReturn, onClose }
           )
         })}
       </ul>
+
+      {history.length > 0 && (
+        <section className="history">
+          <h4>
+            <i className="fa-solid fa-clock-rotate-left" /> History
+          </h4>
+          <ul>
+            {history.map((r) => (
+              <li key={r.id}>
+                <span>
+                  <i className="fa-solid fa-user" /> {r.customerName}
+                </span>
+                <span className="dates">
+                  {formatDate(r.rentedAt)} – {formatDate(r.returnedAt)}
+                </span>
+                {isLate(r) ? <LateTag /> : <span />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <footer>
         <RentButton free={free} canRent={canRent} onRent={onRent} />

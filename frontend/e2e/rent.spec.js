@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { ids, resetDb } from './db.js'
 
 const card = (page, title) => page.locator('li.movie', { hasText: title })
-const rentals = (page) => page.locator('.customer-rentals li')
+const rentals = (page) => page.locator('section.counter:not(.history) .customer-rentals li')
 
 test.beforeEach(async ({ page }) => {
   await resetDb()
@@ -65,10 +65,10 @@ test('returning from the movie modal', async ({ page }) => {
   const modal = page.getByRole('dialog')
   await expect(modal).toContainText('1/3 in stock')
 
-  await modal.locator('li', { hasText: 'Ellen Ripley' }).getByRole('button', { name: 'Return' }).click()
+  await modal.locator('.copies li', { hasText: 'Ellen Ripley' }).getByRole('button', { name: 'Return' }).click()
 
   await expect(modal).toContainText('2/3 in stock')
-  await expect(modal.locator('li', { hasText: 'Ellen Ripley' })).toHaveCount(0)
+  await expect(modal.locator('.copies li', { hasText: 'Ellen Ripley' })).toHaveCount(0)
   await expect(modal.getByText('In stock', { exact: true })).toHaveCount(2)
 })
 

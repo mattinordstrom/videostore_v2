@@ -19,3 +19,5 @@ export const createCustomer = (customer) => request('POST', '/customers', custom
 export const updateCustomer = (id, customer) => request('PUT', `/customers/${id}`, customer)
 export const deactivateCustomer = (id) => request('POST', `/customers/${id}/deactivate`)
 export const reactivateCustomer = (id) => request('POST', `/customers/${id}/reactivate`)
+export const getCustomerRentals = (id) => request('GET', `/customers/${id}/rentals`)
+export const getMovieRentals = (id) => request('GET', `/movies/${id}/rentals`)

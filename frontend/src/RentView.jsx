@@ -1,7 +1,21 @@
 import { useState } from 'react'
+import * as api from './api.js'
 import { customerLabel } from './CustomersView.jsx'
 import MovieModal from './MovieModal.jsx'
-import { RentButton, SearchBox, formatDate, freeCopies, groupByCategory, isOverdue, matchesTitle } from './shared.jsx'
+import {
+  LateTag,
+  RentButton,
+  SearchBox,
+  formatDate,
+  freeCopies,
+  groupByCategory,
+  isLate,
+  isOverdue,
+  matchesTitle,
+  usePastRentals,
+} from './shared.jsx'
+
+const HISTORY_PREVIEW = 5
 
 export default function RentView({ movies, customers, customerId, setCustomerId, onRent, onReturn }) {
   const [selectedId, setSelectedId] = useState(null)
@@ -80,6 +94,8 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
         )}
       </section>
 
+      <PastRentals customerId={customerId} refreshKey={movies} />
+
       {movies.length === 0 ? (
         <p className="empty">
           <i className="fa-solid fa-ghost" /> No tapes on the shelf yet
@@ -151,3 +167,34 @@ function Movie({ movie, canRent, onRent, onOpen }) {
   )
 }
 
+
+function PastRentals({ customerId, refreshKey }) {
+  const records = usePastRentals(api.getCustomerRentals, customerId, refreshKey)
+  const [showAll, setShowAll] = useState(false)
+  if (records.length === 0) return null
+  const shown = showAll ? records : records.slice(0, HISTORY_PREVIEW)
+
+  return (
+    <section className="counter history">
+      <h2>
+        <i className="fa-solid fa-clock-rotate-left" /> Past rentals
+      </h2>
+      <ul className="customer-rentals">
+        {shown.map((r) => (
+          <li key={r.id} className={isLate(r) ? 'late' : ''}>
+            <span className="title">{r.movieTitle}</span>
+            <span className="dates">
+              Rented {formatDate(r.rentedAt)} · Returned {formatDate(r.returnedAt)}
+            </span>
+            {isLate(r) ? <LateTag /> : <span />}
+          </li>
+        ))}
+      </ul>
+      {records.length > HISTORY_PREVIEW && (
+        <button className="link" onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Show fewer' : `Show all ${records.length}`}
+        </button>
+      )}
+    </section>
+  )
+}

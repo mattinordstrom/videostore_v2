@@ -53,7 +53,7 @@ func createCustomerIndexes(ctx context.Context, customers *mongo.Collection) err
 	return err
 }
 
-func registerCustomerRoutes(mux *http.ServeMux, customers, movies *mongo.Collection) {
+func registerCustomerRoutes(mux *http.ServeMux, customers, movies, rentals *mongo.Collection) {
 	mux.HandleFunc("GET /api/customers", func(w http.ResponseWriter, r *http.Request) {
 		result := []Customer{}
 		if err := findAll(r, customers, &result); err != nil {
@@ -117,6 +117,13 @@ func registerCustomerRoutes(mux *http.ServeMux, customers, movies *mongo.Collect
 			bson.M{"copies.rental.customerId": id},
 			bson.M{"$set": bson.M{"copies.$[c].rental.customerName": customer.Name}},
 			options.UpdateMany().SetArrayFilters([]any{bson.M{"c.rental.customerId": id}}))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		_, err = rentals.UpdateMany(r.Context(),
+			bson.M{"customerId": id},
+			bson.M{"$set": bson.M{"customerName": customer.Name}})
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return

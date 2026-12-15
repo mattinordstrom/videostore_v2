@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export const CATEGORIES = [
   { name: 'Action', icon: 'fa-explosion', color: 'red' },
@@ -22,6 +22,32 @@ export function groupByCategory(movies) {
 export const formatDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 export const isOverdue = (rental) => new Date(rental.dueAt) < new Date()
+
+export const isLate = (record) => new Date(record.returnedAt) > new Date(record.dueAt)
+
+export function usePastRentals(load, id, refreshKey) {
+  const [loaded, setLoaded] = useState({ id: null, records: [] })
+  useEffect(() => {
+    if (!id) return
+    let current = true
+    load(id).then(
+      (records) => current && setLoaded({ id, records: records.filter((r) => r.returnedAt) }),
+      () => current && setLoaded({ id, records: [] }),
+    )
+    return () => {
+      current = false
+    }
+  }, [load, id, refreshKey])
+  return loaded.id === id ? loaded.records : []
+}
+
+export function LateTag() {
+  return (
+    <span className="late-tag">
+      <i className="fa-solid fa-hourglass-end" /> Late
+    </span>
+  )
+}
 
 export const freeCopies = (movie) => movie.copies.filter((c) => !c.rental).length
 

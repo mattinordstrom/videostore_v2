@@ -20,6 +20,9 @@ var (
 	clientOnce sync.Once
 	client     *mongo.Client
 	clientErr  error
+
+	// Each test database holds several open files in MongoDB, so only a few exist at once.
+	databaseSlots = make(chan struct{}, 8)
 )
 
 func testClient(t *testing.T) *mongo.Client {
@@ -46,6 +49,8 @@ type testAPI struct {
 func newTestAPI(t *testing.T) *testAPI {
 	t.Helper()
 	t.Parallel()
+	databaseSlots <- struct{}{}
+	t.Cleanup(func() { <-databaseSlots })
 	db := testClient(t).Database("videostore_test_" + bson.NewObjectID().Hex())
 	t.Cleanup(func() { db.Drop(context.Background()) })
 	handler, err := newServer(t.Context(), db)

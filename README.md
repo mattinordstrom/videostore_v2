@@ -15,13 +15,15 @@ docker compose exec -T mongo mongoimport --db videostore --collection movies \
   --jsonArray --mode upsert --upsertFields title < seed/movies.json
 ```
 
-Running them again resets the sample data (including rentals) without creating duplicates.
+Running them again resets the sample data (including current rentals) without creating duplicates. Rental history isn't seeded; it builds up as tapes are rented and returned.
 
 The UI has three tabs: **Rent** (pick a customer, rent and return tapes), **Customers** (add, edit, deactivate customers) and **Admin** (add and delete movies, change number of copies).
 
 Every tab has a search field: press `/` to focus it and `Esc` to clear it. The Rent shelf can also be limited to movies in stock.
 
 Customers are deactivated rather than deleted, so rentals never point at a missing customer. A customer with tapes out can't be deactivated, and deactivated customers can't rent. Member numbers come from a counter in the `counters` collection, which catches up with imported customers.
+
+Every rent adds an entry to the `rentals` collection and every return closes it, so the Rent tab can show a customer's past rentals (late returns marked) and the movie modal a movie's history. Lateness is only shown, never charged.
 
 The backend reads `MONGO_URI` (default `mongodb://localhost:27017`), `MONGO_DB` (default `videostore`) and `PORT` (default `8080`).
 
@@ -57,9 +59,11 @@ Playwright starts its own backend on :18081 with the `videostore_test` database 
 | POST | `/api/movies/{id}/copies/{copyId}/return` | Return a copy |
 | GET | `/api/customers` | All customers, including deactivated |
 | POST | `/api/customers` | Add a customer: `{name, email, phone}` (member number is assigned) |
-| PUT | `/api/customers/{id}` | Edit a customer: `{name, email, phone}` (also renames their current rentals) |
+| PUT | `/api/customers/{id}` | Edit a customer: `{name, email, phone}` (also renames them on rentals and history) |
 | POST | `/api/customers/{id}/deactivate` | Deactivate (409 while they have tapes out) |
 | POST | `/api/customers/{id}/reactivate` | Reactivate |
+| GET | `/api/customers/{id}/rentals` | A customer's rental history, newest first |
+| GET | `/api/movies/{id}/rentals` | A movie's rental history, newest first |
 
 ## Database shell
 

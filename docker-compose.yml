@@ -3,3 +3,6 @@ services:
     image: mongo:9
     ports:
       - "27017:27017"
+    # MongoDB keeps a file open per collection and index; the default 1024 runs out under the parallel tests.
+    ulimits:
+      nofile: 64000
