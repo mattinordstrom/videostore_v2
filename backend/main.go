@@ -37,12 +37,6 @@ type Rental struct {
 	DueAt        time.Time     `bson:"dueAt" json:"dueAt"`
 }
 
-type Customer struct {
-	ID    bson.ObjectID `bson:"_id,omitempty" json:"id"`
-	Name  string        `bson:"name" json:"name"`
-	Email string        `bson:"email" json:"email"`
-}
-
 func main() {
 	uri := os.Getenv("MONGO_URI")
 	if uri == "" {
@@ -63,19 +57,15 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if err := createCustomerIndexes(context.Background(), customers); err != nil {
+		log.Fatal(err)
+	}
+
+	registerCustomerRoutes(customers, movies)
 
 	http.HandleFunc("GET /api/movies", func(w http.ResponseWriter, r *http.Request) {
 		result := []Movie{}
 		if err := findAll(r, movies, &result); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		writeJSON(w, result)
-	})
-
-	http.HandleFunc("GET /api/customers", func(w http.ResponseWriter, r *http.Request) {
-		result := []Customer{}
-		if err := findAll(r, customers, &result); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -103,9 +93,9 @@ func main() {
 
 		// Mongo has no foreign keys, so the customer reference is checked here.
 		var customer Customer
-		err = customers.FindOne(r.Context(), bson.M{"_id": customerID}).Decode(&customer)
+		err = customers.FindOne(r.Context(), bson.M{"_id": customerID, "deactivatedAt": nil}).Decode(&customer)
 		if errors.Is(err, mongo.ErrNoDocuments) {
-			http.Error(w, "customer not found", http.StatusBadRequest)
+			http.Error(w, "customer not found or deactivated", http.StatusBadRequest)
 			return
 		}
 		if err != nil {

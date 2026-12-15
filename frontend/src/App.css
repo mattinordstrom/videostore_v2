@@ -191,14 +191,14 @@ select:focus {
   gap: 48px;
 }
 
-.add-movie {
+.add-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 14px;
 }
 
-.add-movie label {
+.add-form label {
   display: grid;
   gap: 4px;
   color: var(--muted);
@@ -207,12 +207,13 @@ select:focus {
   font-size: 1.1rem;
 }
 
-.add-movie label:first-child {
+.add-form label:first-child,
+.add-form label.grow {
   flex: 1;
-  min-width: 220px;
+  min-width: 200px;
 }
 
-.add-movie input[type='number'] {
+.add-form input[type='number'] {
   width: 90px;
 }
 
@@ -550,4 +551,72 @@ li.sold-out .stock {
 .modal .close:hover {
   background: var(--muted);
   color: var(--bg);
+}
+
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 12px;
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  max-width: 480px;
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.checkbox input {
+  accent-color: var(--cyan);
+}
+
+.customers td.member {
+  border-left: 6px solid var(--cyan);
+  color: var(--muted);
+}
+
+.customers tr.inactive td {
+  color: var(--muted);
+}
+
+.customers tr.inactive td.member {
+  border-left-color: #4a4166;
+}
+
+.customers .tag {
+  margin-left: 10px;
+  padding: 0 6px;
+  border: 1px solid #4a4166;
+  border-radius: 3px;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.customers .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.customers tr.editing input {
+  width: 100%;
+  box-sizing: border-box;
 }

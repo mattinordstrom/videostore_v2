@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { customerLabel } from './CustomersView.jsx'
 import MovieModal from './MovieModal.jsx'
 import { RentButton, formatDate, freeCopies, groupByCategory, isOverdue } from './shared.jsx'
 
@@ -25,7 +26,7 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
           <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {customerLabel(c)}
               </option>
             ))}
           </select>

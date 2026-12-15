@@ -15,3 +15,7 @@ export const returnCopy = (movieId, copyId) => request('POST', `/movies/${movieI
 export const createMovie = (movie) => request('POST', '/movies', movie)
 export const deleteMovie = (movieId) => request('DELETE', `/movies/${movieId}`)
 export const setCopies = (movieId, count) => request('PUT', `/movies/${movieId}/copies`, { count })
+export const createCustomer = (customer) => request('POST', '/customers', customer)
+export const updateCustomer = (id, customer) => request('PUT', `/customers/${id}`, customer)
+export const deactivateCustomer = (id) => request('POST', `/customers/${id}/deactivate`)
+export const reactivateCustomer = (id) => request('POST', `/customers/${id}/reactivate`)

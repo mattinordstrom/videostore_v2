@@ -5,14 +5,18 @@ import '@fontsource/vt323'
 import './App.css'
 import * as api from './api.js'
 import AdminView from './AdminView.jsx'
+import CustomersView from './CustomersView.jsx'
 import RentView from './RentView.jsx'
 
 const TABS = [
   { id: 'rent', label: 'Rent', icon: 'fa-ticket' },
+  { id: 'customers', label: 'Customers', icon: 'fa-users' },
   { id: 'admin', label: 'Admin', icon: 'fa-screwdriver-wrench' },
 ]
 
-const tabFromHash = () => (location.hash === '#admin' ? 'admin' : 'rent')
+const tabFromHash = () => TABS.find((t) => `#${t.id}` === location.hash)?.id ?? 'rent'
+
+const isActive = (c) => !c.deactivatedAt
 
 export default function App() {
   const [tab, setTab] = useState(tabFromHash)
@@ -31,7 +35,7 @@ export default function App() {
     api.getMovies().then(setMovies, (e) => setError(e.message))
     api.getCustomers().then((cs) => {
       setCustomers(cs)
-      if (cs.length > 0) setCustomerId(cs[0].id)
+      setCustomerId(cs.find(isActive)?.id ?? '')
     }, (e) => setError(e.message))
   }, [])
 
@@ -43,6 +47,15 @@ export default function App() {
     } catch (e) {
       setError(e.message)
       return false
+    }
+  }
+
+  const replaceCustomer = (updated) => setCustomers((cs) => cs.map((c) => (c.id === updated.id ? updated : c)))
+
+  const tapesOut = {}
+  for (const m of movies) {
+    for (const c of m.copies) {
+      if (c.rental) tapesOut[c.rental.customerId] = (tapesOut[c.rental.customerId] ?? 0) + 1
     }
   }
 
@@ -74,16 +87,47 @@ export default function App() {
           </p>
         )}
 
-        {tab === 'rent' ? (
+        {tab === 'rent' && (
           <RentView
             movies={movies}
-            customers={customers}
+            customers={customers.filter(isActive)}
             customerId={customerId}
             setCustomerId={setCustomerId}
             onRent={(movieId) => run(async () => replace(await api.rent(movieId, customerId)))}
             onReturn={(movieId, copyId) => run(async () => replace(await api.returnCopy(movieId, copyId)))}
           />
-        ) : (
+        )}
+        {tab === 'customers' && (
+          <CustomersView
+            customers={customers}
+            tapesOut={tapesOut}
+            onCreate={(customer) =>
+              run(async () => {
+                const created = await api.createCustomer(customer)
+                setCustomers((cs) => [...cs, created])
+                if (!customerId) setCustomerId(created.id)
+              })
+            }
+            onUpdate={(id, customer) =>
+              run(async () => {
+                replaceCustomer(await api.updateCustomer(id, customer))
+                setMovies(await api.getMovies())
+              })
+            }
+            onDeactivate={(id) =>
+              run(async () => {
+                replaceCustomer(await api.deactivateCustomer(id))
+                if (customerId === id) setCustomerId(customers.find((c) => c.id !== id && isActive(c))?.id ?? '')
+              })
+            }
+            onReactivate={(id) => run(async () => replaceCustomer(await api.reactivateCustomer(id)))}
+            onRentFor={(id) => {
+              setCustomerId(id)
+              location.hash = '#rent'
+            }}
+          />
+        )}
+        {tab === 'admin' && (
           <AdminView
             movies={movies}
             onCreate={(movie) =>

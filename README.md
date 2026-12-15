@@ -17,7 +17,9 @@ docker compose exec -T mongo mongoimport --db videostore --collection movies \
 
 Running them again resets the sample data (including rentals) without creating duplicates.
 
-The UI has two tabs: **Rent** (pick a customer, rent and return tapes) and **Admin** (add and delete movies, change number of copies).
+The UI has three tabs: **Rent** (pick a customer, rent and return tapes), **Customers** (add, edit, deactivate customers) and **Admin** (add and delete movies, change number of copies).
+
+Customers are deactivated rather than deleted, so rentals never point at a missing customer. A customer with tapes out can't be deactivated, and deactivated customers can't rent.
 
 ## API
 
@@ -29,7 +31,11 @@ The UI has two tabs: **Rent** (pick a customer, rent and return tapes) and **Adm
 | PUT | `/api/movies/{id}/copies` | Set number of copies: `{count}` (only free copies are removed) |
 | POST | `/api/movies/{id}/rent` | Rent any free copy: `{customerId}` |
 | POST | `/api/movies/{id}/copies/{copyId}/return` | Return a copy |
-| GET | `/api/customers` | All customers |
+| GET | `/api/customers` | All customers, including deactivated |
+| POST | `/api/customers` | Add a customer: `{name, email, phone}` (member number is assigned) |
+| PUT | `/api/customers/{id}` | Edit a customer: `{name, email, phone}` (also renames their current rentals) |
+| POST | `/api/customers/{id}/deactivate` | Deactivate (409 while they have tapes out) |
+| POST | `/api/customers/{id}/reactivate` | Reactivate |
 
 ## Database shell
 

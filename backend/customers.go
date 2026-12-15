@@ -1,0 +1,189 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+const firstMemberNumber = 1001
+
+type Customer struct {
+	ID            bson.ObjectID `bson:"_id,omitempty" json:"id"`
+	MemberNumber  int           `bson:"memberNumber" json:"memberNumber"`
+	Name          string        `bson:"name" json:"name"`
+	Email         string        `bson:"email" json:"email"`
+	Phone         string        `bson:"phone" json:"phone"`
+	DeactivatedAt *time.Time    `bson:"deactivatedAt,omitempty" json:"deactivatedAt"`
+}
+
+type customerInput struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	Phone string `json:"phone"`
+}
+
+func (in *customerInput) decode(r *http.Request) error {
+	if err := json.NewDecoder(r.Body).Decode(in); err != nil {
+		return errors.New("invalid body")
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	in.Email = strings.TrimSpace(in.Email)
+	in.Phone = strings.TrimSpace(in.Phone)
+	if in.Name == "" {
+		return errors.New("name is required")
+	}
+	return nil
+}
+
+func createCustomerIndexes(ctx context.Context, customers *mongo.Collection) error {
+	// Partial so customers created before member numbers existed don't collide on a missing value.
+	_, err := customers.Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys: bson.D{{Key: "memberNumber", Value: 1}},
+		Options: options.Index().SetUnique(true).
+			SetPartialFilterExpression(bson.M{"memberNumber": bson.M{"$type": "number"}}),
+	})
+	return err
+}
+
+func registerCustomerRoutes(customers, movies *mongo.Collection) {
+	http.HandleFunc("GET /api/customers", func(w http.ResponseWriter, r *http.Request) {
+		result := []Customer{}
+		if err := findAll(r, customers, &result); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, result)
+	})
+
+	http.HandleFunc("POST /api/customers", func(w http.ResponseWriter, r *http.Request) {
+		var in customerInput
+		if err := in.decode(r); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		// Retry on a duplicate member number in case two customers are created at once.
+		for range 3 {
+			number, err := nextMemberNumber(r.Context(), customers)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			customer := Customer{
+				ID:           bson.NewObjectID(),
+				MemberNumber: number,
+				Name:         in.Name,
+				Email:        in.Email,
+				Phone:        in.Phone,
+			}
+			_, err = customers.InsertOne(r.Context(), customer)
+			if mongo.IsDuplicateKeyError(err) {
+				continue
+			}
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			writeJSON(w, customer)
+			return
+		}
+		http.Error(w, "could not assign a member number, try again", http.StatusConflict)
+	})
+
+	http.HandleFunc("PUT /api/customers/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		var in customerInput
+		if err := in.decode(r); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		customer, ok := updateCustomer(w, r, customers, id,
+			bson.M{"$set": bson.M{"name": in.Name, "email": in.Email, "phone": in.Phone}})
+		if !ok {
+			return
+		}
+		// Rentals keep a copy of the name, so keep it in step with the customer.
+		_, err = movies.UpdateMany(r.Context(),
+			bson.M{"copies.rental.customerId": id},
+			bson.M{"$set": bson.M{"copies.$[c].rental.customerName": customer.Name}},
+			options.UpdateMany().SetArrayFilters([]any{bson.M{"c.rental.customerId": id}}))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, customer)
+	})
+
+	http.HandleFunc("POST /api/customers/{id}/deactivate", func(w http.ResponseWriter, r *http.Request) {
+		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		out, err := movies.CountDocuments(r.Context(), bson.M{"copies.rental.customerId": id})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if out > 0 {
+			http.Error(w, "customer still has tapes out", http.StatusConflict)
+			return
+		}
+		if customer, ok := updateCustomer(w, r, customers, id,
+			bson.M{"$set": bson.M{"deactivatedAt": time.Now().UTC()}}); ok {
+			writeJSON(w, customer)
+		}
+	})
+
+	http.HandleFunc("POST /api/customers/{id}/reactivate", func(w http.ResponseWriter, r *http.Request) {
+		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		if customer, ok := updateCustomer(w, r, customers, id,
+			bson.M{"$unset": bson.M{"deactivatedAt": ""}}); ok {
+			writeJSON(w, customer)
+		}
+	})
+}
+
+func updateCustomer(w http.ResponseWriter, r *http.Request, customers *mongo.Collection, id bson.ObjectID, update bson.M) (Customer, bool) {
+	var customer Customer
+	err := customers.FindOneAndUpdate(r.Context(), bson.M{"_id": id}, update,
+		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&customer)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		http.Error(w, "customer not found", http.StatusNotFound)
+		return customer, false
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return customer, false
+	}
+	return customer, true
+}
+
+func nextMemberNumber(ctx context.Context, customers *mongo.Collection) (int, error) {
+	var last Customer
+	err := customers.FindOne(ctx,
+		bson.M{"memberNumber": bson.M{"$type": "number"}},
+		options.FindOne().SetSort(bson.D{{Key: "memberNumber", Value: -1}})).Decode(&last)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return firstMemberNumber, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return last.MemberNumber + 1, nil
+}

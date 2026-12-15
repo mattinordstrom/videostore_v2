@@ -3,28 +3,36 @@
     "_id": {
       "$oid": "6750a1000000000000000001"
     },
+    "memberNumber": 1001,
     "name": "Marty McFly",
-    "email": "marty@hillvalley.example"
+    "email": "marty@hillvalley.example",
+    "phone": "555-0185"
   },
   {
     "_id": {
       "$oid": "6750a1000000000000000002"
     },
+    "memberNumber": 1002,
     "name": "Ellen Ripley",
-    "email": "ripley@nostromo.example"
+    "email": "ripley@nostromo.example",
+    "phone": "555-0179"
   },
   {
     "_id": {
       "$oid": "6750a1000000000000000003"
     },
+    "memberNumber": 1003,
     "name": "Ferris Bueller",
-    "email": "ferris@shermer.example"
+    "email": "ferris@shermer.example",
+    "phone": "555-0186"
   },
   {
     "_id": {
       "$oid": "6750a1000000000000000004"
     },
+    "memberNumber": 1004,
     "name": "Sarah Connor",
-    "email": "sarah@cyberdyne.example"
+    "email": "sarah@cyberdyne.example",
+    "phone": "555-0184"
   }
 ]

@@ -26,7 +26,7 @@ export default function AdminView({ movies, onCreate, onDelete, onSetCopies }) {
         <h2>
           <i className="fa-solid fa-plus" /> Add movie
         </h2>
-        <form className="add-movie" onSubmit={submit}>
+        <form className="add-form" onSubmit={submit}>
           <label>
             Title
             <input value={form.title} onChange={set('title')} required />
