@@ -1,75 +1,185 @@
+:root {
+  --bg: #120c24;
+  --panel: #221a40;
+  --muted: #9d8fc9;
+  --text: #f4efff;
+  --red: #ff2a6d;
+  --orange: #ff8c1a;
+  --yellow: #ffd319;
+  --cyan: #05d9e8;
+  --purple: #a35bff;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background: #1b1530;
-  color: #f2ecff;
-  font-family: system-ui, sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at top, #2b1857, var(--bg) 70%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: 'VT323', monospace;
+  font-size: 1.35rem;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.stripes {
+  flex-shrink: 0;
+  height: 40px;
+  background: linear-gradient(
+    var(--red) 0 20%,
+    var(--orange) 20% 40%,
+    var(--yellow) 40% 60%,
+    var(--cyan) 60% 80%,
+    var(--purple) 80% 100%
+  );
 }
 
 main {
-  max-width: 560px;
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 48px 20px;
+  padding: 40px 20px 64px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.logo {
+  font-size: 2.5rem;
+  color: var(--cyan);
+  text-shadow: 0 0 12px var(--cyan);
 }
 
 h1 {
-  margin: 0;
-  font-size: 2.5rem;
-  letter-spacing: 0.05em;
+  margin: 8px 0 0;
+  font-family: 'Monoton', cursive;
+  font-weight: 400;
+  font-size: clamp(2rem, 7vw, 3.4rem);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #ff4f9a;
+  color: var(--red);
+  text-shadow: 0 0 6px var(--red), 0 0 24px rgba(255, 42, 109, 0.6);
+}
+
+.vhs {
+  display: inline-block;
+  padding: 0 0.15em;
+  color: var(--yellow);
+  text-shadow: 0 0 6px var(--yellow), 0 0 24px rgba(255, 211, 25, 0.6);
 }
 
 .subtitle {
-  color: #a99cc9;
+  margin: 4px 0 0;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 1.6rem;
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 56px;
+  align-items: start;
+}
+
+.category {
+  --accent: var(--purple);
+}
+.category.red { --accent: var(--red); }
+.category.cyan { --accent: var(--cyan); }
+.category.yellow { --accent: var(--yellow); }
+
+h2 {
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  font-size: 1.8rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 3px solid var(--accent);
+}
+
+h2 i {
+  margin-right: 6px;
 }
 
 ul {
   list-style: none;
   padding: 0;
+  margin: 0;
 }
 
 li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   margin-bottom: 10px;
-  padding: 14px 16px;
-  background: #2a2147;
-  border-left: 6px solid #3fd0e0;
-  border-radius: 6px;
+  padding: 10px 14px 10px 22px;
+  background: linear-gradient(90deg, var(--accent) 0 8px, var(--panel) 8px);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s;
+}
+
+li:hover {
+  transform: translateX(4px);
 }
 
 .title {
-  flex: 1;
-  font-weight: 600;
+  grid-column: 1 / -1;
+  font-size: 1.5rem;
 }
 
 .year {
-  color: #a99cc9;
+  color: var(--muted);
 }
 
 button {
-  padding: 6px 16px;
-  border: 0;
-  border-radius: 4px;
-  background: #ff4f9a;
-  color: #fff;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
   cursor: pointer;
 }
 
 button:hover {
-  background: #ff74b2;
+  background: var(--accent);
+  color: var(--bg);
 }
 
 button:disabled {
-  background: #4a4166;
-  color: #a99cc9;
+  border-color: #4a4166;
+  background: transparent;
+  color: var(--muted);
   cursor: default;
 }
 
 li.rented {
-  opacity: 0.55;
-  border-left-color: #4a4166;
+  opacity: 0.5;
+  background: linear-gradient(90deg, #4a4166 0 8px, var(--panel) 8px);
 }

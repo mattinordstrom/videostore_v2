@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -16,6 +15,7 @@ type Tape struct {
 	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	Title     string        `bson:"title" json:"title"`
 	Year      int           `bson:"year" json:"year"`
+	Category  string        `bson:"category" json:"category"`
 	Available bool          `bson:"available" json:"available"`
 }
 
@@ -29,7 +29,6 @@ func main() {
 		log.Fatal(err)
 	}
 	tapes := client.Database("videostore").Collection("tapes")
-	seed(tapes)
 
 	http.HandleFunc("GET /api/tapes", func(w http.ResponseWriter, r *http.Request) {
 		cur, err := tapes.Find(r.Context(), bson.M{})
@@ -68,25 +67,4 @@ func main() {
 
 	log.Println("listening on :8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
-}
-
-func seed(tapes *mongo.Collection) {
-	ctx := context.Background()
-	n, err := tapes.CountDocuments(ctx, bson.M{})
-	if err != nil {
-		log.Fatal(err)
-	}
-	if n > 0 {
-		return
-	}
-	_, err = tapes.InsertMany(ctx, []Tape{
-		{Title: "Back to the Future", Year: 1985, Available: true},
-		{Title: "Ghostbusters", Year: 1984, Available: true},
-		{Title: "The Terminator", Year: 1984, Available: false},
-		{Title: "Die Hard", Year: 1988, Available: true},
-		{Title: "Jurassic Park", Year: 1993, Available: false},
-	})
-	if err != nil {
-		log.Fatal(err)
-	}
 }

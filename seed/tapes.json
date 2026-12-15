@@ -1,0 +1,74 @@
+[
+  {
+    "title": "Die Hard",
+    "year": 1988,
+    "category": "Action",
+    "available": true
+  },
+  {
+    "title": "The Terminator",
+    "year": 1984,
+    "category": "Action",
+    "available": false
+  },
+  {
+    "title": "Predator",
+    "year": 1987,
+    "category": "Action",
+    "available": true
+  },
+  {
+    "title": "Lethal Weapon",
+    "year": 1987,
+    "category": "Action",
+    "available": true
+  },
+  {
+    "title": "Back to the Future",
+    "year": 1985,
+    "category": "Sci-Fi",
+    "available": true
+  },
+  {
+    "title": "Aliens",
+    "year": 1986,
+    "category": "Sci-Fi",
+    "available": true
+  },
+  {
+    "title": "Blade Runner",
+    "year": 1982,
+    "category": "Sci-Fi",
+    "available": false
+  },
+  {
+    "title": "Jurassic Park",
+    "year": 1993,
+    "category": "Sci-Fi",
+    "available": false
+  },
+  {
+    "title": "Ghostbusters",
+    "year": 1984,
+    "category": "Comedy",
+    "available": true
+  },
+  {
+    "title": "Ferris Bueller's Day Off",
+    "year": 1986,
+    "category": "Comedy",
+    "available": true
+  },
+  {
+    "title": "Airplane!",
+    "year": 1980,
+    "category": "Comedy",
+    "available": false
+  },
+  {
+    "title": "Coming to America",
+    "year": 1988,
+    "category": "Comedy",
+    "available": true
+  }
+]
