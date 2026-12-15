@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -143,6 +144,122 @@ func main() {
 			"copy not rented")
 	})
 
+	http.HandleFunc("POST /api/movies", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Title    string `json:"title"`
+			Year     int    `json:"year"`
+			Category string `json:"category"`
+			Copies   int    `json:"copies"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "invalid body", http.StatusBadRequest)
+			return
+		}
+		body.Title = strings.TrimSpace(body.Title)
+		if body.Title == "" || body.Copies < 1 {
+			http.Error(w, "title and at least one copy required", http.StatusBadRequest)
+			return
+		}
+		movie := Movie{
+			ID:       bson.NewObjectID(),
+			Title:    body.Title,
+			Year:     body.Year,
+			Category: body.Category,
+			Copies:   newCopies(body.Copies),
+		}
+		_, err := movies.InsertOne(r.Context(), movie)
+		if mongo.IsDuplicateKeyError(err) {
+			http.Error(w, "a movie with that title already exists", http.StatusConflict)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, movie)
+	})
+
+	http.HandleFunc("DELETE /api/movies/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		res, err := movies.DeleteOne(r.Context(), bson.M{
+			"_id":    id,
+			"copies": bson.M{"$not": bson.M{"$elemMatch": bson.M{"rental": bson.M{"$ne": nil}}}},
+		})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if res.DeletedCount == 0 {
+			n, err := movies.CountDocuments(r.Context(), bson.M{"_id": id})
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			if n == 0 {
+				http.Error(w, "movie not found", http.StatusNotFound)
+				return
+			}
+			http.Error(w, "copies still rented", http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	http.HandleFunc("PUT /api/movies/{id}/copies", func(w http.ResponseWriter, r *http.Request) {
+		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		var body struct {
+			Count int `json:"count"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Count < 1 {
+			http.Error(w, "count must be at least 1", http.StatusBadRequest)
+			return
+		}
+
+		var movie Movie
+		err = movies.FindOne(r.Context(), bson.M{"_id": id}).Decode(&movie)
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			http.Error(w, "movie not found", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		diff := body.Count - len(movie.Copies)
+		if diff >= 0 {
+			updateMovie(w, r, movies,
+				bson.M{"_id": id},
+				bson.M{"$push": bson.M{"copies": bson.M{"$each": newCopies(diff)}}},
+				"movie not found")
+			return
+		}
+
+		var free []bson.ObjectID
+		for _, c := range movie.Copies {
+			if c.Rental == nil {
+				free = append(free, c.ID)
+			}
+		}
+		if len(free) < -diff {
+			http.Error(w, "can't remove rented copies", http.StatusConflict)
+			return
+		}
+		// rental: null in the pull condition keeps a copy rented since the read.
+		updateMovie(w, r, movies,
+			bson.M{"_id": id},
+			bson.M{"$pull": bson.M{"copies": bson.M{"_id": bson.M{"$in": free[len(free)+diff:]}, "rental": nil}}},
+			"movie not found")
+	})
+
 	log.Println("listening on :8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
@@ -173,4 +290,12 @@ func updateMovie(w http.ResponseWriter, r *http.Request, movies *mongo.Collectio
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
+}
+
+func newCopies(n int) []Copy {
+	copies := make([]Copy, n)
+	for i := range copies {
+		copies[i] = Copy{ID: bson.NewObjectID()}
+	}
+	return copies
 }

@@ -17,6 +17,20 @@ docker compose exec -T mongo mongoimport --db videostore --collection movies \
 
 Running them again resets the sample data (including rentals) without creating duplicates.
 
+The UI has two tabs: **Rent** (pick a customer, rent and return tapes) and **Admin** (add and delete movies, change number of copies).
+
+## API
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/movies` | All movies with their copies |
+| POST | `/api/movies` | Add a movie: `{title, year, category, copies}` |
+| DELETE | `/api/movies/{id}` | Delete a movie (409 while copies are rented) |
+| PUT | `/api/movies/{id}/copies` | Set number of copies: `{count}` (only free copies are removed) |
+| POST | `/api/movies/{id}/rent` | Rent any free copy: `{customerId}` |
+| POST | `/api/movies/{id}/copies/{copyId}/return` | Return a copy |
+| GET | `/api/customers` | All customers |
+
 ## Database shell
 
 ```sh

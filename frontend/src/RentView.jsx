@@ -1,0 +1,122 @@
+import { useState } from 'react'
+import MovieModal from './MovieModal.jsx'
+import { RentButton, formatDate, freeCopies, groupByCategory, isOverdue } from './shared.jsx'
+
+export default function RentView({ movies, customers, customerId, setCustomerId, onRent, onReturn }) {
+  const [selectedId, setSelectedId] = useState(null)
+  const selected = movies.find((m) => m.id === selectedId)
+  const canRent = customerId !== ''
+
+  const rentals = movies
+    .flatMap((m) =>
+      m.copies.map((c, i) => ({ movie: m, copy: c, number: i + 1 })).filter((r) => r.copy.rental?.customerId === customerId),
+    )
+    .sort((a, b) => new Date(a.copy.rental.dueAt) - new Date(b.copy.rental.dueAt))
+
+  return (
+    <>
+      <section className="counter">
+        <label className="customer">
+          <i className="fa-solid fa-id-card" /> Customer
+          <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+            {customers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <h2>
+          <i className="fa-solid fa-tape" /> Rented tapes
+        </h2>
+        {rentals.length === 0 ? (
+          <p className="none">No tapes out</p>
+        ) : (
+          <ul className="customer-rentals">
+            {rentals.map(({ movie, copy, number }) => {
+              const overdue = isOverdue(copy.rental)
+              return (
+                <li key={copy.id} className={overdue ? 'overdue' : ''}>
+                  <span className="title">{movie.title}</span>
+                  <span className="copy">#{number}</span>
+                  <span className="dates">
+                    Rented {formatDate(copy.rental.rentedAt)} · Due {formatDate(copy.rental.dueAt)}
+                    {overdue && (
+                      <>
+                        {' '}
+                        <i className="fa-solid fa-triangle-exclamation" /> Overdue
+                      </>
+                    )}
+                  </span>
+                  <button onClick={() => onReturn(movie.id, copy.id)}>
+                    <i className="fa-solid fa-rotate-left" /> Return
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      {movies.length === 0 && (
+        <p className="empty">
+          <i className="fa-solid fa-ghost" /> No tapes on the shelf yet
+        </p>
+      )}
+
+      <div className="categories">
+        {groupByCategory(movies).map((g) => (
+          <section key={g.name} className={`category ${g.color}`}>
+            <h2>
+              <i className={`fa-solid ${g.icon}`} /> {g.name}
+            </h2>
+            <ul>
+              {g.movies.map((m) => (
+                <Movie
+                  key={m.id}
+                  movie={m}
+                  canRent={canRent}
+                  onRent={() => onRent(m.id)}
+                  onOpen={() => setSelectedId(m.id)}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      {selected && (
+        <MovieModal
+          movie={selected}
+          canRent={canRent}
+          onRent={() => onRent(selected.id)}
+          onReturn={(copyId) => onReturn(selected.id, copyId)}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+    </>
+  )
+}
+
+function Movie({ movie, canRent, onRent, onOpen }) {
+  const free = freeCopies(movie)
+  return (
+    <li
+      className={`movie ${free === 0 ? 'sold-out' : ''}`}
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+    >
+      <span className="title">{movie.title}</span>
+      <span className="meta">
+        <span className="year">{movie.year}</span>
+        <span className="stock" title="Copies in stock">
+          {free}/{movie.copies.length}
+        </span>
+      </span>
+      <RentButton free={free} canRent={canRent} onRent={onRent} />
+    </li>
+  )
+}
+
