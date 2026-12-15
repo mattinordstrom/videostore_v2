@@ -32,6 +32,17 @@ cd backend && go test ./...
 
 The tests run the API against the compose MongoDB, each in its own `videostore_test_<id>` database that is dropped afterwards. They are skipped if MongoDB isn't reachable.
 
+End-to-end tests with Playwright (Chromium):
+
+```sh
+docker compose up -d
+cd frontend
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+
+Playwright starts its own backend on :18081 with the `videostore_test` database and a production build of the UI on :14174, so it doesn't touch your dev database or servers. Each test resets `videostore_test` with a small fixture from `frontend/e2e/db.js`, with dates relative to now so overdue rentals stay overdue. The dev server and preview proxy `/api` to `API_URL` (default `http://localhost:8080`).
+
 ## API
 
 | Method | Path | |
