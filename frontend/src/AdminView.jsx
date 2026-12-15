@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { CATEGORIES, categoryColor, rentedCopies } from './shared.jsx'
+import { CATEGORIES, SearchBox, categoryColor, matchesTitle, rentedCopies } from './shared.jsx'
 
 const EMPTY = { title: '', year: '', category: CATEGORIES[0].name, copies: 3 }
 
 export default function AdminView({ movies, onCreate, onDelete, onSetCopies }) {
   const [form, setForm] = useState(EMPTY)
+  const [query, setQuery] = useState('')
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value })
 
   async function submit(e) {
@@ -18,7 +19,7 @@ export default function AdminView({ movies, onCreate, onDelete, onSetCopies }) {
     if (ok) setForm(EMPTY)
   }
 
-  const sorted = [...movies].sort((a, b) => a.title.localeCompare(b.title))
+  const sorted = movies.filter((m) => matchesTitle(m, query)).sort((a, b) => a.title.localeCompare(b.title))
 
   return (
     <div className="admin">
@@ -57,6 +58,9 @@ export default function AdminView({ movies, onCreate, onDelete, onSetCopies }) {
         <h2>
           <i className="fa-solid fa-box-archive" /> Catalogue
         </h2>
+        <div className="list-tools">
+          <SearchBox value={query} onChange={setQuery} placeholder="Search titles" />
+        </div>
         <table className="catalogue">
           <thead>
             <tr>
@@ -74,6 +78,7 @@ export default function AdminView({ movies, onCreate, onDelete, onSetCopies }) {
             ))}
           </tbody>
         </table>
+        {movies.length > 0 && sorted.length === 0 && <p className="none">No movies match</p>}
       </section>
     </div>
   )

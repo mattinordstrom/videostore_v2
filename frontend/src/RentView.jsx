@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { customerLabel } from './CustomersView.jsx'
 import MovieModal from './MovieModal.jsx'
-import { RentButton, formatDate, freeCopies, groupByCategory, isOverdue } from './shared.jsx'
+import { RentButton, SearchBox, formatDate, freeCopies, groupByCategory, isOverdue, matchesTitle } from './shared.jsx'
 
 export default function RentView({ movies, customers, customerId, setCustomerId, onRent, onReturn }) {
   const [selectedId, setSelectedId] = useState(null)
+  const [query, setQuery] = useState('')
+  const [inStockOnly, setInStockOnly] = useState(false)
   const selected = movies.find((m) => m.id === selectedId)
   const canRent = customerId !== ''
 
@@ -15,6 +17,8 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
     .sort((a, b) => new Date(a.copy.rental.dueAt) - new Date(b.copy.rental.dueAt))
 
   const overdueCount = rentals.filter((r) => isOverdue(r.copy.rental)).length
+
+  const shelf = movies.filter((m) => matchesTitle(m, query) && (!inStockOnly || freeCopies(m) > 0))
 
   return (
     <>
@@ -76,14 +80,24 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
         )}
       </section>
 
-      {movies.length === 0 && (
+      {movies.length === 0 ? (
         <p className="empty">
           <i className="fa-solid fa-ghost" /> No tapes on the shelf yet
         </p>
+      ) : (
+        <div className="list-tools shelf-tools">
+          <SearchBox value={query} onChange={setQuery} placeholder="Search titles" />
+          <label className="checkbox">
+            <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} />
+            In stock only
+          </label>
+        </div>
       )}
 
+      {movies.length > 0 && shelf.length === 0 && <p className="none">No movies match</p>}
+
       <div className="categories">
-        {groupByCategory(movies).map((g) => (
+        {groupByCategory(shelf).map((g) => (
           <section key={g.name} className={`category ${g.color}`}>
             <h2>
               <i className={`fa-solid ${g.icon}`} /> {g.name}

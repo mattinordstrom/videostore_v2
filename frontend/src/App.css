@@ -575,6 +575,18 @@ li.sold-out .stock {
   flex: 1;
 }
 
+.search kbd {
+  padding: 0 8px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.9em;
+}
+
+.shelf-tools {
+  margin-bottom: 32px;
+}
+
 .checkbox {
   display: flex;
   align-items: center;

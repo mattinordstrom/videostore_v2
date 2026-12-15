@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SearchBox } from "./shared.jsx";
 
 const EMPTY = { name: "", email: "", phone: "" };
 
@@ -71,14 +72,11 @@ export default function CustomersView({
           <i className="fa-solid fa-users" /> Customers
         </h2>
         <div className="list-tools">
-          <label className="search">
-            <i className="fa-solid fa-magnifying-glass" />
-            <input
-              placeholder="Name, email, phone or member #"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder="Name, email, phone or member #"
+          />
           <label className="checkbox">
             <input
               type="checkbox"

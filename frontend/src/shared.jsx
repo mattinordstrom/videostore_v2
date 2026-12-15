@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 export const CATEGORIES = [
   { name: 'Action', icon: 'fa-explosion', color: 'red' },
   { name: 'Sci-Fi', icon: 'fa-rocket', color: 'cyan' },
@@ -37,5 +39,35 @@ export function RentButton({ free, canRent, onRent }) {
     >
       <i className={`fa-solid ${free === 0 ? 'fa-lock' : 'fa-ticket'}`} /> {free === 0 ? 'Out' : 'Rent'}
     </button>
+  )
+}
+
+export const matchesTitle = (movie, query) => movie.title.toLowerCase().includes(query.trim().toLowerCase())
+
+export function SearchBox({ value, onChange, placeholder }) {
+  const input = useRef(null)
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key !== '/' || e.target.closest('input, textarea, select, [contenteditable], dialog')) return
+      e.preventDefault()
+      input.current.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <label className="search">
+      <i className="fa-solid fa-magnifying-glass" />
+      <input
+        ref={input}
+        aria-label="Search"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && onChange('')}
+      />
+      <kbd title="Press / to search">/</kbd>
+    </label>
   )
 }
