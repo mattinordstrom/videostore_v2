@@ -13,11 +13,15 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
     )
     .sort((a, b) => new Date(a.copy.rental.dueAt) - new Date(b.copy.rental.dueAt))
 
+  const overdueCount = rentals.filter((r) => isOverdue(r.copy.rental)).length
+
   return (
     <>
-      <section className="counter">
-        <label className="customer">
-          <i className="fa-solid fa-id-card" /> Customer
+      <div className="customer-bar">
+        <label>
+          <span className="label">
+            <i className="fa-solid fa-id-card" /> Customer
+          </span>
           <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
@@ -26,7 +30,19 @@ export default function RentView({ movies, customers, customerId, setCustomerId,
             ))}
           </select>
         </label>
+        <span className="chips">
+          <span className="chip">
+            <i className="fa-solid fa-tape" /> {rentals.length} out
+          </span>
+          {overdueCount > 0 && (
+            <span className="chip overdue">
+              <i className="fa-solid fa-triangle-exclamation" /> {overdueCount} overdue
+            </span>
+          )}
+        </span>
+      </div>
 
+      <section className="counter">
         <h2>
           <i className="fa-solid fa-tape" /> Rented tapes
         </h2>

@@ -270,18 +270,69 @@ select:focus {
   color: var(--bg);
 }
 
-.customer {
-  display: inline-flex;
+.customer-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 24px;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 32px;
+  padding: 14px 20px;
+  background: rgba(34, 26, 64, 0.95);
+  border: 2px solid var(--cyan);
+  border-radius: 4px;
+  box-shadow: 0 0 18px rgba(5, 217, 232, 0.35), 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.customer-bar label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.customer-bar .label {
   color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.customer-bar .label i {
+  margin-right: 6px;
+  font-size: 1.6rem;
+  vertical-align: -2px;
+}
+
+.customer-bar select {
+  min-width: 280px;
+  padding: 4px 12px;
+  border-color: var(--cyan);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+.chips {
+  display: flex;
+  gap: 10px;
+}
+
+.chip {
+  padding: 2px 12px;
+  border: 2px solid var(--muted);
+  border-radius: 3px;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
 
-.customer select {
-  border-color: var(--cyan);
+.chip.overdue {
+  border-color: var(--red);
+  background: rgba(255, 42, 109, 0.15);
+  color: var(--red);
 }
 
 .empty {
