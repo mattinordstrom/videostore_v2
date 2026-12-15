@@ -1,0 +1,390 @@
+[
+  {
+    "title": "Die Hard",
+    "year": 1988,
+    "category": "Action",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000001"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000002"
+          },
+          "customerName": "Ellen Ripley",
+          "rentedAt": {
+            "$date": "2026-12-12T18:00:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-15T18:00:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000002"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000003"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000004"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "The Terminator",
+    "year": 1984,
+    "category": "Action",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000005"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000004"
+          },
+          "customerName": "Sarah Connor",
+          "rentedAt": {
+            "$date": "2026-12-14T16:20:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-17T16:20:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000006"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000007"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Predator",
+    "year": 1987,
+    "category": "Action",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000008"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000009"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Lethal Weapon",
+    "year": 1987,
+    "category": "Action",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b200000000000000000a"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000000b"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000000c"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Back to the Future",
+    "year": 1985,
+    "category": "Sci-Fi",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b200000000000000000d"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000003"
+          },
+          "customerName": "Ferris Bueller",
+          "rentedAt": {
+            "$date": "2026-12-11T15:00:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-14T15:00:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000000e"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000000f"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000010"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000011"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Aliens",
+    "year": 1986,
+    "category": "Sci-Fi",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000012"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000013"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000014"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Blade Runner",
+    "year": 1982,
+    "category": "Sci-Fi",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000015"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000002"
+          },
+          "customerName": "Ellen Ripley",
+          "rentedAt": {
+            "$date": "2026-12-13T19:05:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-16T19:05:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000016"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Jurassic Park",
+    "year": 1993,
+    "category": "Sci-Fi",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000017"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000001"
+          },
+          "customerName": "Marty McFly",
+          "rentedAt": {
+            "$date": "2026-12-10T12:00:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-13T12:00:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000018"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000002"
+          },
+          "customerName": "Ellen Ripley",
+          "rentedAt": {
+            "$date": "2026-12-14T10:30:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-17T10:30:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000019"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000003"
+          },
+          "customerName": "Ferris Bueller",
+          "rentedAt": {
+            "$date": "2026-12-15T08:15:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-18T08:15:00Z"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "title": "Ghostbusters",
+    "year": 1984,
+    "category": "Comedy",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b200000000000000001a"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000001b"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000001c"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000001d"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Ferris Bueller's Day Off",
+    "year": 1986,
+    "category": "Comedy",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b200000000000000001e"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b200000000000000001f"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Airplane!",
+    "year": 1980,
+    "category": "Comedy",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000020"
+        },
+        "rental": {
+          "customerId": {
+            "$oid": "6750a1000000000000000003"
+          },
+          "customerName": "Ferris Bueller",
+          "rentedAt": {
+            "$date": "2026-12-15T09:45:00Z"
+          },
+          "dueAt": {
+            "$date": "2026-12-18T09:45:00Z"
+          }
+        }
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000021"
+        },
+        "rental": null
+      }
+    ]
+  },
+  {
+    "title": "Coming to America",
+    "year": 1988,
+    "category": "Comedy",
+    "copies": [
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000022"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000023"
+        },
+        "rental": null
+      },
+      {
+        "_id": {
+          "$oid": "6750b2000000000000000024"
+        },
+        "rental": null
+      }
+    ]
+  }
+]

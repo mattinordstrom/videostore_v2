@@ -16,12 +16,17 @@ import (
 
 const rentalPeriod = 3 * 24 * time.Hour
 
-type Tape struct {
+type Movie struct {
 	ID       bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	Title    string        `bson:"title" json:"title"`
 	Year     int           `bson:"year" json:"year"`
 	Category string        `bson:"category" json:"category"`
-	Rental   *Rental       `bson:"rental" json:"rental"`
+	Copies   []Copy        `bson:"copies" json:"copies"`
+}
+
+type Copy struct {
+	ID     bson.ObjectID `bson:"_id" json:"id"`
+	Rental *Rental       `bson:"rental" json:"rental"`
 }
 
 type Rental struct {
@@ -47,10 +52,10 @@ func main() {
 		log.Fatal(err)
 	}
 	db := client.Database("videostore")
-	tapes := db.Collection("tapes")
+	movies := db.Collection("movies")
 	customers := db.Collection("customers")
 
-	_, err = tapes.Indexes().CreateOne(context.Background(), mongo.IndexModel{
+	_, err = movies.Indexes().CreateOne(context.Background(), mongo.IndexModel{
 		Keys:    bson.D{{Key: "title", Value: 1}},
 		Options: options.Index().SetUnique(true),
 	})
@@ -58,9 +63,9 @@ func main() {
 		log.Fatal(err)
 	}
 
-	http.HandleFunc("GET /api/tapes", func(w http.ResponseWriter, r *http.Request) {
-		result := []Tape{}
-		if err := findAll(r, tapes, &result); err != nil {
+	http.HandleFunc("GET /api/movies", func(w http.ResponseWriter, r *http.Request) {
+		result := []Movie{}
+		if err := findAll(r, movies, &result); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -76,7 +81,7 @@ func main() {
 		writeJSON(w, result)
 	})
 
-	http.HandleFunc("POST /api/tapes/{id}/rent", func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("POST /api/movies/{id}/rent", func(w http.ResponseWriter, r *http.Request) {
 		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
 		if err != nil {
 			http.Error(w, "invalid id", http.StatusBadRequest)
@@ -114,22 +119,28 @@ func main() {
 			RentedAt:     now,
 			DueAt:        now.Add(rentalPeriod),
 		}
-		updateTape(w, r, tapes,
-			bson.M{"_id": id, "rental": nil},
-			bson.M{"$set": bson.M{"rental": rental}},
-			"tape not available")
+		// "copies.$" is the first copy matched by the filter, i.e. a free one.
+		updateMovie(w, r, movies,
+			bson.M{"_id": id, "copies.rental": nil},
+			bson.M{"$set": bson.M{"copies.$.rental": rental}},
+			"no copies available")
 	})
 
-	http.HandleFunc("POST /api/tapes/{id}/return", func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("POST /api/movies/{id}/copies/{copyId}/return", func(w http.ResponseWriter, r *http.Request) {
 		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
 		if err != nil {
 			http.Error(w, "invalid id", http.StatusBadRequest)
 			return
 		}
-		updateTape(w, r, tapes,
-			bson.M{"_id": id, "rental": bson.M{"$ne": nil}},
-			bson.M{"$set": bson.M{"rental": nil}},
-			"tape not rented")
+		copyID, err := bson.ObjectIDFromHex(r.PathValue("copyId"))
+		if err != nil {
+			http.Error(w, "invalid copyId", http.StatusBadRequest)
+			return
+		}
+		updateMovie(w, r, movies,
+			bson.M{"_id": id, "copies": bson.M{"$elemMatch": bson.M{"_id": copyID, "rental": bson.M{"$ne": nil}}}},
+			bson.M{"$set": bson.M{"copies.$.rental": nil}},
+			"copy not rented")
 	})
 
 	log.Println("listening on :8080")
@@ -144,10 +155,10 @@ func findAll(r *http.Request, coll *mongo.Collection, result any) error {
 	return cur.All(r.Context(), result)
 }
 
-func updateTape(w http.ResponseWriter, r *http.Request, tapes *mongo.Collection, filter, update bson.M, conflict string) {
-	var tape Tape
-	err := tapes.FindOneAndUpdate(r.Context(), filter, update,
-		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&tape)
+func updateMovie(w http.ResponseWriter, r *http.Request, movies *mongo.Collection, filter, update bson.M, conflict string) {
+	var movie Movie
+	err := movies.FindOneAndUpdate(r.Context(), filter, update,
+		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&movie)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		http.Error(w, conflict, http.StatusConflict)
 		return
@@ -156,7 +167,7 @@ func updateTape(w http.ResponseWriter, r *http.Request, tapes *mongo.Collection,
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, tape)
+	writeJSON(w, movie)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
