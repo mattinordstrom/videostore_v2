@@ -47,6 +47,19 @@ npm run test:e2e
 
 Playwright starts its own backend on :18081 with the `videostore_test` database and a production build of the UI on :14174, so it doesn't touch your dev database or servers. Each test resets `videostore_test` with a small fixture from `frontend/e2e/db.js`, with dates relative to now so overdue rentals stay overdue. The dev server and preview proxy `/api` to `API_URL` (default `http://localhost:8080`).
 
+Diagrams of the architecture, data model and main flows are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+GitHub renders them in place. To render them locally as SVG files (one per diagram, in `/tmp/arch/`):
+
+```sh
+mkdir -p /tmp/arch
+npx -p @mermaid-js/mermaid-cli mmdc -p docs/puppeteer-config.json -i docs/ARCHITECTURE.md -o /tmp/arch/ARCHITECTURE.md
+```
+
+`docs/puppeteer-config.json` starts the renderer's Chrome with `--no-sandbox`, because Ubuntu 23.10+ blocks the user namespaces its sandbox needs. That's fine here since it only renders this local file.
+
+To view them, open `file:///tmp/arch/` in a browser and click an `ARCHITECTURE-N.svg`; they are numbered in the order they appear in the doc.
+
 ## API
 
 | Method | Path | |

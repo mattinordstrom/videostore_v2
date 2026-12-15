@@ -31,6 +31,8 @@ The backlog is GitHub issues; commits that finish one end with `Closes #N`.
 
 ## Architecture
 
+`docs/ARCHITECTURE.md` has Mermaid diagrams of the overview, data model, rent/return/deactivate flows and copy/customer states. Update the affected diagram when you change one of those flows or the data model.
+
 **Data model.** Two collections, `movies` and `customers` (plus `counters` for member numbers). Copies are embedded in the movie document: `movie.copies[] = {_id, rental}` where `rental` is `null` when the copy is free, or `{customerId, customerName, rentedAt, dueAt}`. The embedded `rental` is the source of truth for whether a copy is out. `customerName` is denormalized into the rental, so `PUT /api/customers/{id}` also rewrites it on that customer's current rentals and history.
 
 **Rental history.** The `rentals` collection (`rentals.go`) holds one record per rental: `{_id, movieId, copyId, customerId, customerName, movieTitle, rentedAt, dueAt, returnedAt}`. The record's `_id` equals the embedded rental's `_id`, which is how rent finds which copy it got. Records are written after the copy update succeeds (no transactions); a failed history write is logged, not returned as an error. Return takes the rental from the pre-update document (`options.Before`) and upserts its record by rental `_id`, so a record that was never written is created already closed; rent ignores the duplicate key if that happened first. Rentals from before history existed (the seed data) have no `_id` and no record, and return without one. Records outlive deleted movies.
