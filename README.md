@@ -19,7 +19,18 @@ Running them again resets the sample data (including rentals) without creating d
 
 The UI has three tabs: **Rent** (pick a customer, rent and return tapes), **Customers** (add, edit, deactivate customers) and **Admin** (add and delete movies, change number of copies).
 
-Customers are deactivated rather than deleted, so rentals never point at a missing customer. A customer with tapes out can't be deactivated, and deactivated customers can't rent.
+Customers are deactivated rather than deleted, so rentals never point at a missing customer. A customer with tapes out can't be deactivated, and deactivated customers can't rent. Member numbers come from a counter in the `counters` collection, which catches up with imported customers.
+
+The backend reads `MONGO_URI` (default `mongodb://localhost:27017`), `MONGO_DB` (default `videostore`) and `PORT` (default `8080`).
+
+## Tests
+
+```sh
+docker compose up -d
+cd backend && go test ./...
+```
+
+The tests run the API against the compose MongoDB, each in its own `videostore_test_<id>` database that is dropped afterwards. They are skipped if MongoDB isn't reachable.
 
 ## API
 

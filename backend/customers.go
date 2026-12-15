@@ -53,8 +53,8 @@ func createCustomerIndexes(ctx context.Context, customers *mongo.Collection) err
 	return err
 }
 
-func registerCustomerRoutes(customers, movies *mongo.Collection) {
-	http.HandleFunc("GET /api/customers", func(w http.ResponseWriter, r *http.Request) {
+func registerCustomerRoutes(mux *http.ServeMux, customers, movies *mongo.Collection) {
+	mux.HandleFunc("GET /api/customers", func(w http.ResponseWriter, r *http.Request) {
 		result := []Customer{}
 		if err := findAll(r, customers, &result); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -63,13 +63,13 @@ func registerCustomerRoutes(customers, movies *mongo.Collection) {
 		writeJSON(w, result)
 	})
 
-	http.HandleFunc("POST /api/customers", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/customers", func(w http.ResponseWriter, r *http.Request) {
 		var in customerInput
 		if err := in.decode(r); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		// Retry on a duplicate member number in case two customers are created at once.
+		// Retry in case a customer with that number was inserted outside the API, e.g. by mongoimport.
 		for range 3 {
 			number, err := nextMemberNumber(r.Context(), customers)
 			if err != nil {
@@ -97,10 +97,9 @@ func registerCustomerRoutes(customers, movies *mongo.Collection) {
 		http.Error(w, "could not assign a member number, try again", http.StatusConflict)
 	})
 
-	http.HandleFunc("PUT /api/customers/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
-		if err != nil {
-			http.Error(w, "invalid id", http.StatusBadRequest)
+	mux.HandleFunc("PUT /api/customers/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r, "id")
+		if !ok {
 			return
 		}
 		var in customerInput
@@ -114,7 +113,7 @@ func registerCustomerRoutes(customers, movies *mongo.Collection) {
 			return
 		}
 		// Rentals keep a copy of the name, so keep it in step with the customer.
-		_, err = movies.UpdateMany(r.Context(),
+		_, err := movies.UpdateMany(r.Context(),
 			bson.M{"copies.rental.customerId": id},
 			bson.M{"$set": bson.M{"copies.$[c].rental.customerName": customer.Name}},
 			options.UpdateMany().SetArrayFilters([]any{bson.M{"c.rental.customerId": id}}))
@@ -125,10 +124,9 @@ func registerCustomerRoutes(customers, movies *mongo.Collection) {
 		writeJSON(w, customer)
 	})
 
-	http.HandleFunc("POST /api/customers/{id}/deactivate", func(w http.ResponseWriter, r *http.Request) {
-		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
-		if err != nil {
-			http.Error(w, "invalid id", http.StatusBadRequest)
+	mux.HandleFunc("POST /api/customers/{id}/deactivate", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r, "id")
+		if !ok {
 			return
 		}
 		out, err := movies.CountDocuments(r.Context(), bson.M{"copies.rental.customerId": id})
@@ -146,10 +144,9 @@ func registerCustomerRoutes(customers, movies *mongo.Collection) {
 		}
 	})
 
-	http.HandleFunc("POST /api/customers/{id}/reactivate", func(w http.ResponseWriter, r *http.Request) {
-		id, err := bson.ObjectIDFromHex(r.PathValue("id"))
-		if err != nil {
-			http.Error(w, "invalid id", http.StatusBadRequest)
+	mux.HandleFunc("POST /api/customers/{id}/reactivate", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r, "id")
+		if !ok {
 			return
 		}
 		if customer, ok := updateCustomer(w, r, customers, id,
@@ -180,10 +177,23 @@ func nextMemberNumber(ctx context.Context, customers *mongo.Collection) (int, er
 		bson.M{"memberNumber": bson.M{"$type": "number"}},
 		options.FindOne().SetSort(bson.D{{Key: "memberNumber", Value: -1}})).Decode(&last)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return firstMemberNumber, nil
+		last.MemberNumber = firstMemberNumber - 1
+	} else if err != nil {
+		return 0, err
 	}
+
+	counters := customers.Database().Collection("counters")
+	filter := bson.M{"_id": "memberNumber"}
+	// $max lets the counter catch up with customers imported outside the API.
+	_, err = counters.UpdateOne(ctx, filter, bson.M{"$max": bson.M{"seq": last.MemberNumber}},
+		options.UpdateOne().SetUpsert(true))
 	if err != nil {
 		return 0, err
 	}
-	return last.MemberNumber + 1, nil
+	var counter struct {
+		Seq int `bson:"seq"`
+	}
+	err = counters.FindOneAndUpdate(ctx, filter, bson.M{"$inc": bson.M{"seq": 1}},
+		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&counter)
+	return counter.Seq, err
 }
