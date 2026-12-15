@@ -21,16 +21,27 @@ function groupByCategory(tapes) {
   return groups.filter((g) => g.tapes.length > 0)
 }
 
+const formatDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+
 export default function App() {
   const [tapes, setTapes] = useState([])
+  const [customers, setCustomers] = useState([])
+  const [customerId, setCustomerId] = useState('')
 
   useEffect(() => {
     fetch('/api/tapes').then((r) => r.json()).then(setTapes)
+    fetch('/api/customers').then((r) => r.json()).then(setCustomers)
   }, [])
 
-  async function rent(id) {
-    const res = await fetch(`/api/tapes/${id}/rent`, { method: 'POST' })
-    if (res.ok) setTapes(tapes.map((t) => (t.id === id ? { ...t, available: false } : t)))
+  async function update(id, action, body) {
+    const res = await fetch(`/api/tapes/${id}/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+    })
+    if (!res.ok) return
+    const updated = await res.json()
+    setTapes((ts) => ts.map((t) => (t.id === id ? updated : t)))
   }
 
   return (
@@ -43,6 +54,17 @@ export default function App() {
             Retro <span className="vhs">VHS</span> Rental
           </h1>
           <p className="subtitle">Best movies from the 80s and 90s</p>
+          <label className="customer">
+            <i className="fa-solid fa-id-card" /> Customer
+            <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+              <option value="">Choose…</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </header>
 
         {tapes.length === 0 && (
@@ -59,14 +81,13 @@ export default function App() {
               </h2>
               <ul>
                 {g.tapes.map((t) => (
-                  <li key={t.id} className={t.available ? '' : 'rented'}>
-                    <span className="title">{t.title}</span>
-                    <span className="year">{t.year}</span>
-                    <button onClick={() => rent(t.id)} disabled={!t.available}>
-                      <i className={`fa-solid ${t.available ? 'fa-ticket' : 'fa-lock'}`} />
-                      {t.available ? 'Rent' : 'Rented'}
-                    </button>
-                  </li>
+                  <Tape
+                    key={t.id}
+                    tape={t}
+                    canRent={customerId !== ''}
+                    onRent={() => update(t.id, 'rent', { customerId })}
+                    onReturn={() => update(t.id, 'return')}
+                  />
                 ))}
               </ul>
             </section>
@@ -75,5 +96,39 @@ export default function App() {
       </main>
       <footer className="stripes" />
     </>
+  )
+}
+
+function Tape({ tape, canRent, onRent, onReturn }) {
+  const { rental } = tape
+  if (!rental) {
+    return (
+      <li>
+        <span className="title">{tape.title}</span>
+        <span className="year">{tape.year}</span>
+        <button onClick={onRent} disabled={!canRent} title={canRent ? '' : 'Choose a customer first'}>
+          <i className="fa-solid fa-ticket" /> Rent
+        </button>
+      </li>
+    )
+  }
+
+  const overdue = new Date(rental.dueAt) < new Date()
+  return (
+    <li className={`rented ${overdue ? 'overdue' : ''}`}>
+      <span className="title">{tape.title}</span>
+      <span className="rental-info">
+        <span>
+          <i className="fa-solid fa-user" /> {rental.customerName}
+        </span>
+        <span>Rented {formatDate(rental.rentedAt)}</span>
+        <span className="due">
+          {overdue && <i className="fa-solid fa-triangle-exclamation" />} Due {formatDate(rental.dueAt)}
+        </span>
+      </span>
+      <button onClick={onReturn}>
+        <i className="fa-solid fa-rotate-left" /> Return
+      </button>
+    </li>
   )
 }

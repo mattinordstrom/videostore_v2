@@ -6,14 +6,16 @@ cd backend && go run .                    # API on :8080
 cd frontend && npm install && npm run dev # UI on :5173
 ```
 
-The database starts empty. To add the sample tapes from `seed/tapes.json`:
+The database starts empty. To add the sample customers and tapes from `seed/`:
 
 ```sh
+docker compose exec -T mongo mongoimport --db videostore --collection customers \
+  --jsonArray --mode upsert < seed/customers.json
 docker compose exec -T mongo mongoimport --db videostore --collection tapes \
   --jsonArray --mode upsert --upsertFields title < seed/tapes.json
 ```
 
-Running it again resets the sample tapes (including rented status) without creating duplicates.
+Running them again resets the sample data (including rentals) without creating duplicates.
 
 ## Database shell
 
@@ -23,8 +25,9 @@ docker compose exec mongo mongosh videostore
 
 ```js
 db.tapes.find({ title: "Die Hard" })
-db.tapes.insertOne({ title: "RoboCop", year: 1987, category: "Action", available: true })
-db.tapes.updateOne({ title: "Die Hard" }, { $set: { available: true } })
+db.tapes.insertOne({ title: "RoboCop", year: 1987, category: "Action", rental: null })
+db.tapes.updateOne({ title: "Die Hard" }, { $set: { rental: null } })  // return it
+db.tapes.find({ "rental.dueAt": { $lt: new Date() } })                // overdue tapes
 db.tapes.deleteOne({ title: "RoboCop" })
 db.tapes.drop()
 ```

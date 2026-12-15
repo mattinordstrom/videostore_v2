@@ -1,0 +1,30 @@
+[
+  {
+    "_id": {
+      "$oid": "6750a1000000000000000001"
+    },
+    "name": "Marty McFly",
+    "email": "marty@hillvalley.example"
+  },
+  {
+    "_id": {
+      "$oid": "6750a1000000000000000002"
+    },
+    "name": "Ellen Ripley",
+    "email": "ripley@nostromo.example"
+  },
+  {
+    "_id": {
+      "$oid": "6750a1000000000000000003"
+    },
+    "name": "Ferris Bueller",
+    "email": "ferris@shermer.example"
+  },
+  {
+    "_id": {
+      "$oid": "6750a1000000000000000004"
+    },
+    "name": "Sarah Connor",
+    "email": "sarah@cyberdyne.example"
+  }
+]

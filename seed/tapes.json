@@ -3,72 +3,116 @@
     "title": "Die Hard",
     "year": 1988,
     "category": "Action",
-    "available": true
+    "rental": null
   },
   {
     "title": "The Terminator",
     "year": 1984,
     "category": "Action",
-    "available": false
+    "rental": {
+      "customerId": {
+        "$oid": "6750a1000000000000000004"
+      },
+      "customerName": "Sarah Connor",
+      "rentedAt": {
+        "$date": "2026-12-14T16:20:00Z"
+      },
+      "dueAt": {
+        "$date": "2026-12-17T16:20:00Z"
+      }
+    }
   },
   {
     "title": "Predator",
     "year": 1987,
     "category": "Action",
-    "available": true
+    "rental": null
   },
   {
     "title": "Lethal Weapon",
     "year": 1987,
     "category": "Action",
-    "available": true
+    "rental": null
   },
   {
     "title": "Back to the Future",
     "year": 1985,
     "category": "Sci-Fi",
-    "available": true
+    "rental": null
   },
   {
     "title": "Aliens",
     "year": 1986,
     "category": "Sci-Fi",
-    "available": true
+    "rental": null
   },
   {
     "title": "Blade Runner",
     "year": 1982,
     "category": "Sci-Fi",
-    "available": false
+    "rental": {
+      "customerId": {
+        "$oid": "6750a1000000000000000002"
+      },
+      "customerName": "Ellen Ripley",
+      "rentedAt": {
+        "$date": "2026-12-13T19:05:00Z"
+      },
+      "dueAt": {
+        "$date": "2026-12-16T19:05:00Z"
+      }
+    }
   },
   {
     "title": "Jurassic Park",
     "year": 1993,
     "category": "Sci-Fi",
-    "available": false
+    "rental": {
+      "customerId": {
+        "$oid": "6750a1000000000000000001"
+      },
+      "customerName": "Marty McFly",
+      "rentedAt": {
+        "$date": "2026-12-10T12:00:00Z"
+      },
+      "dueAt": {
+        "$date": "2026-12-13T12:00:00Z"
+      }
+    }
   },
   {
     "title": "Ghostbusters",
     "year": 1984,
     "category": "Comedy",
-    "available": true
+    "rental": null
   },
   {
     "title": "Ferris Bueller's Day Off",
     "year": 1986,
     "category": "Comedy",
-    "available": true
+    "rental": null
   },
   {
     "title": "Airplane!",
     "year": 1980,
     "category": "Comedy",
-    "available": false
+    "rental": {
+      "customerId": {
+        "$oid": "6750a1000000000000000003"
+      },
+      "customerName": "Ferris Bueller",
+      "rentedAt": {
+        "$date": "2026-12-15T09:45:00Z"
+      },
+      "dueAt": {
+        "$date": "2026-12-18T09:45:00Z"
+      }
+    }
   },
   {
     "title": "Coming to America",
     "year": 1988,
     "category": "Comedy",
-    "available": true
+    "rental": null
   }
 ]
